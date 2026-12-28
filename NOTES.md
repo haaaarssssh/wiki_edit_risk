@@ -23,3 +23,11 @@
 ### What idempotent means
 
 ### What I broke, and what happened
+
+## Step 4: tune a join
+
+### Sort-merge join and broadcast join
+
+### What I measured
+
+### What I broke, and what happened

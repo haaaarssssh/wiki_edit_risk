@@ -4,7 +4,7 @@
 Anyone can edit Wikipedia. Some edits are bad, and other people undo them.
 This project will predict whether an edit will be undone within 48 hours.
 
-**Status:** step 3 of 10. There is no model yet.
+**Status:** step 4 of 10. There is no model yet.
 
 ## Diagram
 ```
@@ -77,6 +77,8 @@ Dump `2026-11`, Simple English Wikipedia, run on 28 December 2026.
 
 Every edit has a matching user, page and date. Running the whole Airflow pipeline twice gave the same row counts. [Step 2](docs/step-02.md) shows what the queries found.
 
+A broadcast join made one query about 2.1 times faster: the median went from 3.40 s to 1.62 s. [Step 4](docs/step-04.md) shows the plans and all times.
+
 ## Limitations
 - Only wikis with one all-time dump file work. Large wikis are split into many files.
 - `is_reverted` only finds edits undone by going back to an exact older version.
@@ -86,4 +88,5 @@ Every edit has a matching user, page and date. Running the whole Airflow pipelin
 - [Step 1: load history](docs/step-01.md)
 - [Step 2: build the tables](docs/step-02.md)
 - [Step 3: run everything with Airflow](docs/step-03.md)
+- [Step 4: make a slow join faster](docs/step-04.md)
 - [Data dictionary](docs/data-dictionary.md)

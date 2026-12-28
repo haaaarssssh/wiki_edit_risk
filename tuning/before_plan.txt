@@ -1,0 +1,233 @@
+== Physical Plan ==
+AdaptiveSparkPlan (41)
++- == Final Plan ==
+   * Sort (26)
+   +- AQEShuffleRead (25)
+      +- ShuffleQueryStage (24), Statistics(sizeInBytes=1760.0 B, rowCount=44)
+         +- Exchange (23)
+            +- * HashAggregate (22)
+               +- AQEShuffleRead (21)
+                  +- ShuffleQueryStage (20), Statistics(sizeInBytes=7.5 KiB, rowCount=161)
+                     +- Exchange (19)
+                        +- * HashAggregate (18)
+                           +- * Project (17)
+                              +- * SortMergeJoin Inner (16)
+                                 :- * Sort (8)
+                                 :  +- AQEShuffleRead (7)
+                                 :     +- ShuffleQueryStage (6), Statistics(sizeInBytes=253.3 MiB, rowCount=1.11E+7)
+                                 :        +- Exchange (5)
+                                 :           +- * Project (4)
+                                 :              +- * Filter (3)
+                                 :                 +- * ColumnarToRow (2)
+                                 :                    +- Scan parquet  (1)
+                                 +- * Sort (15)
+                                    +- AQEShuffleRead (14)
+                                       +- ShuffleQueryStage (13), Statistics(sizeInBytes=38.7 MiB, rowCount=1.27E+6)
+                                          +- Exchange (12)
+                                             +- * Filter (11)
+                                                +- * ColumnarToRow (10)
+                                                   +- Scan parquet  (9)
++- == Initial Plan ==
+   Sort (40)
+   +- Exchange (39)
+      +- HashAggregate (38)
+         +- Exchange (37)
+            +- HashAggregate (36)
+               +- Project (35)
+                  +- SortMergeJoin Inner (34)
+                     :- Sort (30)
+                     :  +- Exchange (29)
+                     :     +- Project (28)
+                     :        +- Filter (27)
+                     :           +- Scan parquet  (1)
+                     +- Sort (33)
+                        +- Exchange (32)
+                           +- Filter (31)
+                              +- Scan parquet  (9)
+
+
+(1) Scan parquet 
+Output [3]: [page_id#4L, is_reverted_48h#16, year#17]
+Batched: true
+Location: InMemoryFileIndex [file:/app/data/tables/simplewiki/fact_edit]
+PushedFilters: [IsNotNull(page_id)]
+ReadSchema: struct<page_id:bigint,is_reverted_48h:boolean>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [3]: [page_id#4L, is_reverted_48h#16, year#17]
+
+(3) Filter [codegen id : 1]
+Input [3]: [page_id#4L, is_reverted_48h#16, year#17]
+Condition : isnotnull(page_id#4L)
+
+(4) Project [codegen id : 1]
+Output [2]: [page_id#4L, is_reverted_48h#16]
+Input [3]: [page_id#4L, is_reverted_48h#16, year#17]
+
+(5) Exchange
+Input [2]: [page_id#4L, is_reverted_48h#16]
+Arguments: hashpartitioning(page_id#4L, 200), ENSURE_REQUIREMENTS, [plan_id=97]
+
+(6) ShuffleQueryStage
+Output [2]: [page_id#4L, is_reverted_48h#16]
+Arguments: 0
+
+(7) AQEShuffleRead
+Input [2]: [page_id#4L, is_reverted_48h#16]
+Arguments: coalesced
+
+(8) Sort [codegen id : 3]
+Input [2]: [page_id#4L, is_reverted_48h#16]
+Arguments: [page_id#4L ASC NULLS FIRST], false, 0
+
+(9) Scan parquet 
+Output [3]: [page_id#36L, page_namespace#38, is_deleted#39]
+Batched: true
+Location: InMemoryFileIndex [file:/app/data/tables/simplewiki/dim_page]
+PushedFilters: [IsNotNull(page_id)]
+ReadSchema: struct<page_id:bigint,page_namespace:int,is_deleted:boolean>
+
+(10) ColumnarToRow [codegen id : 2]
+Input [3]: [page_id#36L, page_namespace#38, is_deleted#39]
+
+(11) Filter [codegen id : 2]
+Input [3]: [page_id#36L, page_namespace#38, is_deleted#39]
+Condition : isnotnull(page_id#36L)
+
+(12) Exchange
+Input [3]: [page_id#36L, page_namespace#38, is_deleted#39]
+Arguments: hashpartitioning(page_id#36L, 200), ENSURE_REQUIREMENTS, [plan_id=116]
+
+(13) ShuffleQueryStage
+Output [3]: [page_id#36L, page_namespace#38, is_deleted#39]
+Arguments: 1
+
+(14) AQEShuffleRead
+Input [3]: [page_id#36L, page_namespace#38, is_deleted#39]
+Arguments: coalesced
+
+(15) Sort [codegen id : 4]
+Input [3]: [page_id#36L, page_namespace#38, is_deleted#39]
+Arguments: [page_id#36L ASC NULLS FIRST], false, 0
+
+(16) SortMergeJoin [codegen id : 5]
+Left keys [1]: [page_id#4L]
+Right keys [1]: [page_id#36L]
+Join type: Inner
+Join condition: None
+
+(17) Project [codegen id : 5]
+Output [3]: [is_reverted_48h#16, page_namespace#38, is_deleted#39]
+Input [5]: [page_id#4L, is_reverted_48h#16, page_id#36L, page_namespace#38, is_deleted#39]
+
+(18) HashAggregate [codegen id : 5]
+Input [3]: [is_reverted_48h#16, page_namespace#38, is_deleted#39]
+Keys [2]: [page_namespace#38, is_deleted#39]
+Functions [2]: [partial_count(1), partial_avg(cast(is_reverted_48h#16 as int))]
+Aggregate Attributes [3]: [count#60L, sum#61, count#62L]
+Results [5]: [page_namespace#38, is_deleted#39, count#63L, sum#64, count#65L]
+
+(19) Exchange
+Input [5]: [page_namespace#38, is_deleted#39, count#63L, sum#64, count#65L]
+Arguments: hashpartitioning(page_namespace#38, is_deleted#39, 200), ENSURE_REQUIREMENTS, [plan_id=227]
+
+(20) ShuffleQueryStage
+Output [5]: [page_namespace#38, is_deleted#39, count#63L, sum#64, count#65L]
+Arguments: 2
+
+(21) AQEShuffleRead
+Input [5]: [page_namespace#38, is_deleted#39, count#63L, sum#64, count#65L]
+Arguments: coalesced
+
+(22) HashAggregate [codegen id : 6]
+Input [5]: [page_namespace#38, is_deleted#39, count#63L, sum#64, count#65L]
+Keys [2]: [page_namespace#38, is_deleted#39]
+Functions [2]: [count(1), avg(cast(is_reverted_48h#16 as int))]
+Aggregate Attributes [2]: [count(1)#54L, avg(cast(is_reverted_48h#16 as int))#55]
+Results [4]: [page_namespace#38, is_deleted#39, count(1)#54L AS edits#52L, round((100.0 * avg(cast(is_reverted_48h#16 as int))#55), 2) AS reverted_percent#53]
+
+(23) Exchange
+Input [4]: [page_namespace#38, is_deleted#39, edits#52L, reverted_percent#53]
+Arguments: rangepartitioning(edits#52L DESC NULLS LAST, page_namespace#38 ASC NULLS FIRST, is_deleted#39 ASC NULLS FIRST, 200), ENSURE_REQUIREMENTS, [plan_id=269]
+
+(24) ShuffleQueryStage
+Output [4]: [page_namespace#38, is_deleted#39, edits#52L, reverted_percent#53]
+Arguments: 3
+
+(25) AQEShuffleRead
+Input [4]: [page_namespace#38, is_deleted#39, edits#52L, reverted_percent#53]
+Arguments: coalesced
+
+(26) Sort [codegen id : 7]
+Input [4]: [page_namespace#38, is_deleted#39, edits#52L, reverted_percent#53]
+Arguments: [edits#52L DESC NULLS LAST, page_namespace#38 ASC NULLS FIRST, is_deleted#39 ASC NULLS FIRST], true, 0
+
+(27) Filter
+Input [3]: [page_id#4L, is_reverted_48h#16, year#17]
+Condition : isnotnull(page_id#4L)
+
+(28) Project
+Output [2]: [page_id#4L, is_reverted_48h#16]
+Input [3]: [page_id#4L, is_reverted_48h#16, year#17]
+
+(29) Exchange
+Input [2]: [page_id#4L, is_reverted_48h#16]
+Arguments: hashpartitioning(page_id#4L, 200), ENSURE_REQUIREMENTS, [plan_id=47]
+
+(30) Sort
+Input [2]: [page_id#4L, is_reverted_48h#16]
+Arguments: [page_id#4L ASC NULLS FIRST], false, 0
+
+(31) Filter
+Input [3]: [page_id#36L, page_namespace#38, is_deleted#39]
+Condition : isnotnull(page_id#36L)
+
+(32) Exchange
+Input [3]: [page_id#36L, page_namespace#38, is_deleted#39]
+Arguments: hashpartitioning(page_id#36L, 200), ENSURE_REQUIREMENTS, [plan_id=48]
+
+(33) Sort
+Input [3]: [page_id#36L, page_namespace#38, is_deleted#39]
+Arguments: [page_id#36L ASC NULLS FIRST], false, 0
+
+(34) SortMergeJoin
+Left keys [1]: [page_id#4L]
+Right keys [1]: [page_id#36L]
+Join type: Inner
+Join condition: None
+
+(35) Project
+Output [3]: [is_reverted_48h#16, page_namespace#38, is_deleted#39]
+Input [5]: [page_id#4L, is_reverted_48h#16, page_id#36L, page_namespace#38, is_deleted#39]
+
+(36) HashAggregate
+Input [3]: [is_reverted_48h#16, page_namespace#38, is_deleted#39]
+Keys [2]: [page_namespace#38, is_deleted#39]
+Functions [2]: [partial_count(1), partial_avg(cast(is_reverted_48h#16 as int))]
+Aggregate Attributes [3]: [count#60L, sum#61, count#62L]
+Results [5]: [page_namespace#38, is_deleted#39, count#63L, sum#64, count#65L]
+
+(37) Exchange
+Input [5]: [page_namespace#38, is_deleted#39, count#63L, sum#64, count#65L]
+Arguments: hashpartitioning(page_namespace#38, is_deleted#39, 200), ENSURE_REQUIREMENTS, [plan_id=55]
+
+(38) HashAggregate
+Input [5]: [page_namespace#38, is_deleted#39, count#63L, sum#64, count#65L]
+Keys [2]: [page_namespace#38, is_deleted#39]
+Functions [2]: [count(1), avg(cast(is_reverted_48h#16 as int))]
+Aggregate Attributes [2]: [count(1)#54L, avg(cast(is_reverted_48h#16 as int))#55]
+Results [4]: [page_namespace#38, is_deleted#39, count(1)#54L AS edits#52L, round((100.0 * avg(cast(is_reverted_48h#16 as int))#55), 2) AS reverted_percent#53]
+
+(39) Exchange
+Input [4]: [page_namespace#38, is_deleted#39, edits#52L, reverted_percent#53]
+Arguments: rangepartitioning(edits#52L DESC NULLS LAST, page_namespace#38 ASC NULLS FIRST, is_deleted#39 ASC NULLS FIRST, 200), ENSURE_REQUIREMENTS, [plan_id=58]
+
+(40) Sort
+Input [4]: [page_namespace#38, is_deleted#39, edits#52L, reverted_percent#53]
+Arguments: [edits#52L DESC NULLS LAST, page_namespace#38 ASC NULLS FIRST, is_deleted#39 ASC NULLS FIRST], true, 0
+
+(41) AdaptiveSparkPlan
+Output [4]: [page_namespace#38, is_deleted#39, edits#52L, reverted_percent#53]
+Arguments: isFinalPlan=true
+
+
