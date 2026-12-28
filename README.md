@@ -4,7 +4,7 @@
 Anyone can edit Wikipedia. Some edits are bad, and other people undo them.
 This project will predict whether an edit will be undone within 48 hours.
 
-**Status:** step 1 of 10. There is no model yet.
+**Status:** step 2 of 10. There is no model yet.
 
 ## Diagram
 ```
@@ -15,19 +15,31 @@ Wikimedia dump (.tsv.bz2)
         |  batch/load_history.py  (Spark, checks 78 columns, keeps edits)
         v
    data/clean/edits/<wiki>/  (Parquet, one folder per year)
+        |  batch/build_tables.py  (Spark SQL, then 8 checks)
+        v
+   data/tables/<wiki>/  (fact_edit, dim_user, dim_page, dim_date)
+        |  analysis/run_queries.py  (DuckDB)
+        v
+   answers to 10 questions
 ```
 
 ## How to run it
 You need Docker with about 2 GB of free memory. The dump for the default wiki is about 1 GB.
 
 ```
-docker compose up -d
+docker compose up -d --build
 docker compose exec spark python3 batch/download.py
 docker compose exec spark /opt/spark/bin/spark-submit --master 'local[4]' --driver-memory 1g batch/load_history.py
 docker compose exec spark python3 batch/count_lines.py
 ```
 
-The last two commands must print the same number of lines.
+The last two commands must print the same number of lines. Then build the tables and run the queries:
+
+```
+docker compose exec spark /opt/spark/bin/spark-submit --master 'local[4]' --driver-memory 1g batch/build_tables.py
+docker compose exec spark python3 analysis/run_queries.py
+```
+
 To use another wiki, change `WIKI` in `config.py`.
 
 ## Real results
@@ -48,6 +60,15 @@ Dump `2026-11`, Simple English Wikipedia, run on 28 December 2026.
 | Size of the dump / the Parquet files | 956 MB / 457 MB |
 | Time for one load, on 4 cores | about 4 minutes 15 seconds |
 
+| Table | Rows |
+|---|---|
+| fact_edit | 11,067,364 |
+| dim_user | 195,873 |
+| dim_page | 1,266,613 |
+| dim_date | 9,329 |
+
+Every edit has a matching user, page and date. [Step 2](docs/step-02.md) shows what the queries found.
+
 ## Limitations
 - Only wikis with one all-time dump file work. Large wikis are split into many files.
 - `is_reverted` only finds edits undone by going back to an exact older version.
@@ -55,4 +76,5 @@ Dump `2026-11`, Simple English Wikipedia, run on 28 December 2026.
 
 ## More
 - [Step 1: load history](docs/step-01.md)
+- [Step 2: build the tables](docs/step-02.md)
 - [Data dictionary](docs/data-dictionary.md)

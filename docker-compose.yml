@@ -1,6 +1,6 @@
 services:
   spark:
-    image: spark:3.5.8-java17-python3
+    build: .                          # Spark image plus requirements.txt
     user: root                        # so Spark can write into ./data on Linux
     working_dir: /app
     entrypoint: ["sleep", "infinity"] # keep the container alive; we run jobs with "exec"

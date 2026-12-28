@@ -3,32 +3,14 @@
 How to run: docker compose exec spark /opt/spark/bin/spark-submit \
             --master 'local[4]' --driver-memory 1g batch/load_history.py
 """
-import pathlib
 import sys
 
-from pyspark.sql import SparkSession
 from pyspark.sql import functions
 
 import config
 from columns import COLUMNS
 from find_dump import find_newest_dump
-
-SQL_FOLDER = pathlib.Path("batch/sql")
-
-
-def start_spark():
-    builder = SparkSession.builder.appName("load_history")
-    builder = builder.config("spark.sql.session.timeZone", "UTC")
-    # Small pieces of 16 MB, so every core gets work and no piece needs much memory.
-    builder = builder.config("spark.sql.files.maxPartitionBytes", "16m")
-    spark = builder.getOrCreate()
-    spark.sparkContext.setLogLevel("WARN")
-    return spark
-
-
-def run_sql(spark, file_name):
-    query = (SQL_FOLDER / file_name).read_text()
-    return spark.sql(query)
+from spark_tools import run_sql, start_spark
 
 
 def read_raw_lines(spark, dump_path):
@@ -82,7 +64,7 @@ def check_saved_edits(spark, expected_edits):
 
 
 def main():
-    spark = start_spark()
+    spark = start_spark("load_history")
     dump_path = find_newest_dump()
     print(f"Reading {dump_path}")
 

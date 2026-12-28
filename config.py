@@ -7,6 +7,7 @@ WIKI = "simplewiki"
 
 RAW_FOLDER = f"data/raw/{WIKI}"
 EDITS_FOLDER = f"data/clean/edits/{WIKI}"
+TABLES_FOLDER = f"data/tables/{WIKI}"
 
 DUMP_BASE_URL = "https://dumps.wikimedia.org/other/mediawiki_history"
 
