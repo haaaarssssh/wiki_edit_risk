@@ -1,0 +1,12 @@
+# Data is large and can be downloaded again
+data/*
+!data/.gitkeep
+
+# Files made by Python and Spark
+__pycache__/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Private settings
+.env

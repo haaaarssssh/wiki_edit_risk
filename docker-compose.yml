@@ -1,0 +1,14 @@
+services:
+  spark:
+    image: spark:3.5.8-java17-python3
+    user: root                        # so Spark can write into ./data on Linux
+    working_dir: /app
+    entrypoint: ["sleep", "infinity"] # keep the container alive; we run jobs with "exec"
+    mem_limit: 1800m                  # leave room for other containers on a small machine
+    environment:
+      PYTHONPATH: /app                # so scripts in batch/ can import config.py
+      PYTHONUNBUFFERED: "1"           # show print() output at once, not at the end
+    ports:
+      - "127.0.0.1:4040:4040"         # Spark UI, only up while a job is running
+    volumes:
+      - .:/app
