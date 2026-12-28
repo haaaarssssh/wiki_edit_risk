@@ -18,9 +18,9 @@ This shape is called a **star schema**. The fact table is in the middle.
 
 ## How the code works
 1. `batch/build_tables.py` runs one SQL file for each table, and saves the result as Parquet.
-2. It reads the saved tables back and runs `batch/sql/check_tables.sql`. If any rule fails, the job stops with an error.
+2. `batch/check_tables.py` reads the saved tables back and runs `batch/sql/check_tables.sql`. If any rule fails, the job stops with an error.
 3. `analysis/run_queries.py` opens the tables in DuckDB and runs the ten `.sql` files.
-4. `batch/spark_tools.py` holds the two small functions that both Spark jobs use.
+4. `batch/spark_tools.py` holds the two small functions that all Spark jobs use.
 
 ### The "unknown" rows
 35,707 edits have no page number, and 2,048,718 have no user number.
@@ -30,8 +30,9 @@ We did not use 0, because 7 edits really have page number 0.
 
 ## Commands
 ```
-docker compose up -d --build
+docker compose up -d --build spark
 docker compose exec spark /opt/spark/bin/spark-submit --master 'local[4]' --driver-memory 1g batch/build_tables.py
+docker compose exec spark /opt/spark/bin/spark-submit --master 'local[4]' --driver-memory 1g batch/check_tables.py
 docker compose exec spark python3 analysis/run_queries.py
 ```
 
@@ -45,7 +46,7 @@ Dump `2026-11`, Simple English Wikipedia.
 | dim_page | 1,266,613 |
 | dim_date | 9,329 |
 
-All eight checks found 0 bad rows. The build took about 1 minute. The ten queries took about 7 seconds together.
+All eight checks found 0 bad rows. Building and checking took about 1 minute. The ten queries took about 7 seconds together.
 
 What the queries show (reverted within 48 hours):
 
@@ -71,7 +72,7 @@ These numbers show that things happen together. They do not prove that one cause
 ## Common errors
 | What you see | Cause | Fix |
 |---|---|---|
-| `No module named duckdb` | The container uses the old image | `docker compose up -d --build` |
+| `No module named duckdb` | The container uses the old image | `docker compose up -d --build spark` |
 | `Path does not exist: .../edits/...` | Step 1 has not run | Run `batch/load_history.py` |
 | `Stopped: ... checks failed` | A table has bad rows | Read the list above that line. It names the rule |
 

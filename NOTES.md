@@ -15,3 +15,11 @@
 ### How LAG and ROW_NUMBER work
 
 ### What I broke, and what happened
+
+## Step 3: Airflow
+
+### What a DAG is
+
+### What idempotent means
+
+### What I broke, and what happened

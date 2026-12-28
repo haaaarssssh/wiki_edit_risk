@@ -35,7 +35,7 @@ It will be built from `is_reverted` and `seconds_to_revert`.
 
 # Tables made in step 2
 
-Where: `data/tables/<wiki>/<table>/`, in Parquet. Made by `batch/build_tables.py`.
+Where: `data/tables/<wiki>/<table>/`, in Parquet. Made by `batch/build_tables.py` and checked by `batch/check_tables.py`.
 "Newest" means the value from the latest edit in the dump.
 
 ## fact_edit

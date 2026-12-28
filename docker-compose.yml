@@ -12,3 +12,29 @@ services:
       - "127.0.0.1:4040:4040"         # Spark UI, only up while a job is running
     volumes:
       - .:/app
+
+  airflow:
+    build: ./airflow
+    user: root
+    working_dir: /app
+    entrypoint: ["airflow", "standalone"] # starts every part of Airflow in one container
+    mem_limit: 2400m                  # Airflow itself plus one Spark job
+    environment:
+      PYTHONPATH: /app
+      PYTHONUNBUFFERED: "1"
+      AIRFLOW_HOME: /opt/airflow
+      AIRFLOW__CORE__DAGS_FOLDER: /app/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: utc
+      AIRFLOW__CORE__PARALLELISM: "1" # one task at a time, because memory is small
+      AIRFLOW__API__WORKERS: "1"      # one web process is enough for one person
+      # No login page. This is safe only because the port below is closed to other computers.
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+    ports:
+      - "127.0.0.1:8081:8080"         # Airflow page: http://localhost:8081
+    volumes:
+      - .:/app
+      - airflow_home:/opt/airflow     # keeps the run history when the container is rebuilt
+
+volumes:
+  airflow_home:
