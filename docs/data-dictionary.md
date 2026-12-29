@@ -134,3 +134,23 @@ An edit can be there twice. These are the fields that we use, or will use.
 | namespace, title | Kind of page, and its title |
 | length.old, length.new | Page size before and after. New pages have no `old` |
 | revision.new | The edit's number. The same as `revision_id` in our tables |
+
+# Scored live edits (step 7)
+
+Where: `data/live/<wiki>/scored/`, in Parquet, with one folder per batch. One row is one live edit.
+
+| Column | Type | Meaning |
+|---|---|---|
+| event_id | string | `meta.id` of the event. Unique |
+| revision_id | bigint | The edit's number |
+| edited_at | timestamp | When the edit was saved on the wiki |
+| user_name | string | User name, temporary account name or IP address |
+| page_title | string | Page title at the time of the edit |
+| page_namespace | int | Kind of page. 0 is an article |
+| is_bot | boolean | Marked as a bot edit |
+| bytes_changed | bigint | Page size after the edit minus the size before |
+| is_logged_out | boolean | IP address or temporary account. This is also the simple rule's prediction |
+| risk_score | double | The model's score, from 0 to 1. Higher means more risk |
+| is_risky | boolean | True if the score is at or above the saved threshold |
+| scored_at | timestamp | When our job scored the edit |
+| batch_id | int | The number of the batch, and the folder name |

@@ -80,6 +80,22 @@ services:
     volumes:
       - .:/app
 
+  scorer:
+    build: .
+    user: root
+    working_dir: /app
+    entrypoint: ["/opt/spark/bin/spark-submit", "--master", "local[2]", "--driver-memory", "700m", "streaming/score_stream.py"]
+    mem_limit: 1300m
+    restart: on-failure               # start again after a crash, from the checkpoint
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      PYTHONPATH: /app
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - .:/app
+
 volumes:
   airflow_home:
   kafka_data:

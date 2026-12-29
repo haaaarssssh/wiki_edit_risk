@@ -4,7 +4,7 @@
 Anyone can edit Wikipedia. Some edits are bad, and other people undo them.
 This project will predict whether an edit will be undone within 48 hours.
 
-**Status:** step 6 of 10. Live edits arrive in Kafka, but the model does not score them yet.
+**Status:** step 7 of 10. Live edits get a risk score. We have not checked yet how good the live scores are.
 
 ## Diagram
 ```
@@ -31,6 +31,9 @@ Wikimedia live stream
         |  streaming/producer.py
         v
    Kafka topic edits-<wiki>
+        |  streaming/score_stream.py  (removes repeats, uses the model)
+        v
+   data/live/<wiki>/scored/
 ```
 Airflow runs the steps from the download to the checks. The queries are run by hand.
 
@@ -56,9 +59,10 @@ docker compose exec spark /opt/spark/bin/spark-submit --master 'local[4]' --driv
 ### Live edits
 ```
 docker compose up -d --build producer
-docker compose exec producer python3 streaming/show_edits.py
+docker compose up -d --build scorer
+docker compose exec producer python3 streaming/check_scored.py
 ```
-A small wiki has about one edit per minute, so wait a little.
+A small wiki has about one edit per minute, so wait a few minutes before the last command. It checks that no edit was lost or repeated.
 
 ### Or let Airflow run it
 ```
@@ -119,4 +123,5 @@ The model beats the rule, but only by a modest amount. [Step 5](docs/step-05.md)
 - [Step 4: make a slow join faster](docs/step-04.md)
 - [Step 5: train a model](docs/step-05.md)
 - [Step 6: send live edits to Kafka](docs/step-06.md)
+- [Step 7: score live edits](docs/step-07.md)
 - [Data dictionary](docs/data-dictionary.md)

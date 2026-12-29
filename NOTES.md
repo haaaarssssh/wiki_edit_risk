@@ -49,3 +49,11 @@
 ### Why an edit can arrive twice
 
 ### What I broke, and what happened
+
+## Step 7: score live edits
+
+### What a checkpoint does
+
+### What a watermark does
+
+### What I broke, and what happened
