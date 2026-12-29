@@ -4,7 +4,7 @@
 Anyone can edit Wikipedia. Some edits are bad, and other people undo them.
 This project will predict whether an edit will be undone within 48 hours.
 
-**Status:** step 7 of 10. Live edits get a risk score. We have not checked yet how good the live scores are.
+**Status:** step 8 of 10. Live edits get a risk score, and each one is checked after 48 hours. The first live results are due on 31 December 2026.
 
 ## Diagram
 ```
@@ -34,6 +34,9 @@ Wikimedia live stream
         |  streaming/score_stream.py  (removes repeats, uses the model)
         v
    data/live/<wiki>/scored/
+        |  streaming/check_outcomes.py  (48 hours later, asks Wikipedia)
+        v
+   data/live/<wiki>/outcomes/  --> streaming/report.py
 ```
 Airflow runs the steps from the download to the checks. The queries are run by hand.
 
@@ -62,7 +65,12 @@ docker compose up -d --build producer
 docker compose up -d --build scorer
 docker compose exec producer python3 streaming/check_scored.py
 ```
-A small wiki has about one edit per minute, so wait a few minutes before the last command. It checks that no edit was lost or repeated.
+To check the predictions, start the checker. After 48 hours, look at the report:
+```
+docker compose up -d --build checker
+docker compose exec producer python3 streaming/report.py
+```
+A small wiki has about one edit per minute, so wait a few minutes before you run `check_scored.py`. It checks that no edit was lost or repeated.
 
 ### Or let Airflow run it
 ```
@@ -70,7 +78,7 @@ docker compose up -d --build airflow
 ```
 Open http://localhost:8081, switch on `wiki_edit_risk`, and press Trigger. Airflow needs about 2.4 GB of memory for Docker.
 
-To use another wiki, change `WIKI` in `config.py`.
+To use another wiki, change `WIKI` and `WIKI_DOMAIN` in `config.py`.
 
 ## Real results
 Dump `2026-11`, Simple English Wikipedia, run on 28 December 2026.
@@ -111,6 +119,7 @@ The model, tested on edits from January to November 2026:
 The model beats the rule, but only by a modest amount. [Step 5](docs/step-05.md) explains the numbers.
 
 ## Limitations
+- The label in training and the tag used for live checks are defined differently. [Step 8](docs/step-08.md) measures the difference.
 - About 72 of every 100 edits that the model flags are false alarms.
 - Only wikis with one all-time dump file work. Large wikis are split into many files.
 - `is_reverted` only finds edits undone by going back to an exact older version.
@@ -124,4 +133,5 @@ The model beats the rule, but only by a modest amount. [Step 5](docs/step-05.md)
 - [Step 5: train a model](docs/step-05.md)
 - [Step 6: send live edits to Kafka](docs/step-06.md)
 - [Step 7: score live edits](docs/step-07.md)
+- [Step 8: check the predictions](docs/step-08.md)
 - [Data dictionary](docs/data-dictionary.md)

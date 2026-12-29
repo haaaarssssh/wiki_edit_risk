@@ -57,3 +57,11 @@
 ### What a watermark does
 
 ### What I broke, and what happened
+
+## Step 8: check the predictions
+
+### How we find out what really happened
+
+### Why the two "reverted" labels are different
+
+### What I broke, and what happened

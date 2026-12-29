@@ -4,6 +4,8 @@ How to use: other files write "import config" and then "config.WIKI".
 """
 
 WIKI = "simplewiki"
+# The web address of the same wiki. Change both lines together.
+WIKI_DOMAIN = "simple.wikipedia.org"
 
 RAW_FOLDER = f"data/raw/{WIKI}"
 EDITS_FOLDER = f"data/clean/edits/{WIKI}"
@@ -34,3 +36,7 @@ KAFKA_TOPIC = f"edits-{WIKI}"
 LIVE_FOLDER = f"data/live/{WIKI}"
 SCORED_FOLDER = f"{LIVE_FOLDER}/scored"
 CHECKPOINT_FOLDER = f"{LIVE_FOLDER}/checkpoint"
+OUTCOMES_FOLDER = f"{LIVE_FOLDER}/outcomes"
+
+# Our label is "reverted within 48 hours", so an edit cannot be checked earlier.
+HOURS_BEFORE_CHECK = 48

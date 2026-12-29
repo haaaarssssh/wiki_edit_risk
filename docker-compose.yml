@@ -96,6 +96,19 @@ services:
     volumes:
       - .:/app
 
+  checker:
+    build: .
+    user: root
+    working_dir: /app
+    entrypoint: ["python3", "streaming/check_outcomes.py"]
+    mem_limit: 200m
+    restart: on-failure
+    environment:
+      PYTHONPATH: /app
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - .:/app
+
 volumes:
   airflow_home:
   kafka_data:

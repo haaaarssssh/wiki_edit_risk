@@ -154,3 +154,13 @@ Where: `data/live/<wiki>/scored/`, in Parquet, with one folder per batch. One ro
 | is_risky | boolean | True if the score is at or above the saved threshold |
 | scored_at | timestamp | When our job scored the edit |
 | batch_id | int | The number of the batch, and the folder name |
+
+# Outcomes (step 8)
+
+Where: `data/live/<wiki>/outcomes/`, in Parquet. One row is one checked edit.
+
+| Column | Type | Meaning |
+|---|---|---|
+| revision_id | bigint | The edit's number. Matches `revision_id` in the scored edits |
+| outcome | string | `reverted` if the edit has the mw-reverted tag, `kept` if not, `deleted` if Wikipedia no longer shows the edit |
+| checked_at | timestamp | When we asked Wikipedia, in UTC |
