@@ -4,7 +4,9 @@
 Anyone can edit Wikipedia. Some edits are bad, and other people undo them.
 This project will predict whether an edit will be undone within 48 hours.
 
-**Status:** step 8 of 10. Live edits get a risk score, and each one is checked after 48 hours. The first live results are due on 31 December 2026.
+**Status:** step 9 of 10. Live edits get a risk score, and each one is checked after 48 hours. The first live results are due on 31 December 2026.
+
+![The dashboard with live edits and risk scores](docs/dashboard.png)
 
 ## Diagram
 ```
@@ -37,6 +39,9 @@ Wikimedia live stream
         |  streaming/check_outcomes.py  (48 hours later, asks Wikipedia)
         v
    data/live/<wiki>/outcomes/  --> streaming/report.py
+        |
+        v
+   dashboard/app.py  (http://localhost:8501)
 ```
 Airflow runs the steps from the download to the checks. The queries are run by hand.
 
@@ -71,6 +76,12 @@ docker compose up -d --build checker
 docker compose exec producer python3 streaming/report.py
 ```
 A small wiki has about one edit per minute, so wait a few minutes before you run `check_scored.py`. It checks that no edit was lost or repeated.
+
+### Dashboard
+```
+docker compose up -d --build dashboard
+```
+Open http://localhost:8501.
 
 ### Or let Airflow run it
 ```
@@ -134,4 +145,5 @@ The model beats the rule, but only by a modest amount. [Step 5](docs/step-05.md)
 - [Step 6: send live edits to Kafka](docs/step-06.md)
 - [Step 7: score live edits](docs/step-07.md)
 - [Step 8: check the predictions](docs/step-08.md)
+- [Step 9: the dashboard](docs/step-09.md)
 - [Data dictionary](docs/data-dictionary.md)

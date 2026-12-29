@@ -109,6 +109,22 @@ services:
     volumes:
       - .:/app
 
+  dashboard:
+    build: .
+    user: root
+    working_dir: /app
+    entrypoint: ["streamlit", "run", "dashboard/app.py"]
+    mem_limit: 400m
+    restart: on-failure
+    environment:
+      PYTHONPATH: /app
+      STREAMLIT_SERVER_HEADLESS: "true" # do not try to open a browser inside the container
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false" # do not send usage data to Streamlit
+    ports:
+      - "127.0.0.1:8501:8501"         # Dashboard: http://localhost:8501
+    volumes:
+      - .:/app
+
 volumes:
   airflow_home:
   kafka_data:

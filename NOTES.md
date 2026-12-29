@@ -65,3 +65,9 @@
 ### Why the two "reverted" labels are different
 
 ### What I broke, and what happened
+
+## Step 9: dashboard
+
+### What the page shows
+
+### What I broke, and what happened
