@@ -6,7 +6,8 @@ services:
     entrypoint: ["sleep", "infinity"] # keep the container alive; we run jobs with "exec"
     mem_limit: 2200m                  # leave room for other containers on a small machine
     environment:
-      PYTHONPATH: /app                # so scripts in batch/ can import config.py
+      # /app is for config.py. The other two let pytest find Spark without spark-submit.
+      PYTHONPATH: /app:/opt/spark/python:/opt/spark/python/lib/py4j-0.10.9.7-src.zip
       PYTHONUNBUFFERED: "1"           # show print() output at once, not at the end
       MLFLOW_DISABLE_TELEMETRY: "true" # do not send usage data to the makers of MLflow
       GIT_PYTHON_REFRESH: quiet       # MLflow looks for git, which this container does not need

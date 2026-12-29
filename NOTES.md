@@ -71,3 +71,17 @@
 ### What the page shows
 
 ### What I broke, and what happened
+
+## Step 10: tests and GitHub Actions
+
+### What a test is
+
+### What GitHub Actions does
+
+### What I broke, and what happened
+
+## The whole project
+
+### How I explain it in two minutes
+
+### What I would do differently

@@ -1,149 +1,98 @@
 # Wikipedia Edit Risk
 
-## The problem
-Anyone can edit Wikipedia. Some edits are bad, and other people undo them.
-This project will predict whether an edit will be undone within 48 hours.
+![tests](https://github.com/haaaarssssh/wiki_edit_risk/actions/workflows/tests.yml/badge.svg)
 
-**Status:** step 9 of 10. Live edits get a risk score, and each one is checked after 48 hours. The first live results are due on 31 December 2026.
+Anyone can edit Wikipedia, and about one in ten edits on Simple English Wikipedia gets undone within 48 hours. This project tries to guess which ones. It trains on the full edit history (11 million edits), scores new edits as they happen, then goes back two days later to see if it was right.
 
-![The dashboard with live edits and risk scores](docs/dashboard.png)
+![Dashboard](docs/dashboard.png)
 
-## Diagram
-```
-Wikimedia dump (.tsv.bz2)
-        |  batch/download.py
-        v
-   data/raw/<wiki>/
-        |  batch/load_history.py  (Spark, checks 78 columns, keeps edits)
-        v
-   data/clean/edits/<wiki>/  (Parquet, one folder per year)
-        |  batch/build_tables.py, then batch/check_tables.py  (8 checks)
-        v
-   data/tables/<wiki>/  (fact_edit, dim_user, dim_page, dim_date)
-        |  analysis/run_queries.py  (DuckDB)
-        v
-   answers to 10 questions
+Everything runs on one laptop in Docker: Spark, Airflow, Kafka, DuckDB, MLflow and Streamlit.
 
-   data/tables/<wiki>/fact_edit
-        |  model/train.py  (Spark MLlib, runs saved in MLflow)
-        v
-   data/models/<wiki>/
-
-Wikimedia live stream
-        |  streaming/producer.py
-        v
-   Kafka topic edits-<wiki>
-        |  streaming/score_stream.py  (removes repeats, uses the model)
-        v
-   data/live/<wiki>/scored/
-        |  streaming/check_outcomes.py  (48 hours later, asks Wikipedia)
-        v
-   data/live/<wiki>/outcomes/  --> streaming/report.py
-        |
-        v
-   dashboard/app.py  (http://localhost:8501)
-```
-Airflow runs the steps from the download to the checks. The queries are run by hand.
-
-## How to run it
-You need Docker with about 2 GB of free memory. The dump for the default wiki is about 1 GB.
+## How it fits together
 
 ```
+history dump -> clean Parquet -> fact and dimension tables -> model
+                                                                |
+live edits -> Kafka -> Spark Streaming (dedupe and score) <-----+
+                              |
+                              v
+                        scored edits -> check after 48 hours -> dashboard
+```
+
+The batch half is in `batch/` and `model/`, the live half is in `streaming/`, and most of the table logic is plain SQL in `batch/sql/`. Airflow can run the batch jobs up to the table checks.
+
+## Running it
+
+You need Docker with about 3.5 GB of memory and roughly 12 GB of free disk. The first build and the dump are about 1 GB each, so expect some waiting.
+
+```
+git clone https://github.com/haaaarssssh/wiki_edit_risk.git
+cd wiki_edit_risk
 docker compose up -d --build spark
+docker compose exec spark python3 -m pytest
+```
+
+If the tests pass, get the data and load it:
+
+```
 docker compose exec spark python3 batch/download.py
 docker compose exec spark /opt/spark/bin/spark-submit --master 'local[4]' --driver-memory 1g batch/load_history.py
 docker compose exec spark python3 batch/count_lines.py
 ```
 
-The last two commands must print the same number of lines. Then build the tables, run the queries and train the model:
+`count_lines.py` counts the raw file again without Spark. Its number should match the one the load printed.
+
+Then build the tables and train:
 
 ```
 docker compose exec spark /opt/spark/bin/spark-submit --master 'local[4]' --driver-memory 1g batch/build_tables.py
 docker compose exec spark /opt/spark/bin/spark-submit --master 'local[4]' --driver-memory 1g batch/check_tables.py
-docker compose exec spark python3 analysis/run_queries.py
 docker compose exec spark /opt/spark/bin/spark-submit --master 'local[4]' --driver-memory 1g model/train.py
 ```
 
-### Live edits
+Now the live part can start:
+
 ```
-docker compose up -d --build producer
-docker compose up -d --build scorer
-docker compose exec producer python3 streaming/check_scored.py
+docker compose up -d --build producer scorer checker dashboard
 ```
-To check the predictions, start the checker. After 48 hours, look at the report:
+
+The dashboard is at http://localhost:8501. Simple English Wikipedia only gets about one edit a minute, so give it a few minutes.
+
+A few other commands:
+
 ```
-docker compose up -d --build checker
-docker compose exec producer python3 streaming/report.py
+docker compose exec spark python3 analysis/run_queries.py              # ten questions about the history
+docker compose exec producer python3 streaming/check_scored.py         # were any live edits lost or repeated?
+docker compose exec producer python3 streaming/report.py               # live precision and recall, after 48 hours
+docker compose down                                                    # stop everything, keep the data
 ```
-A small wiki has about one edit per minute, so wait a few minutes before you run `check_scored.py`. It checks that no edit was lost or repeated.
 
-### Dashboard
-```
-docker compose up -d --build dashboard
-```
-Open http://localhost:8501.
+To use Airflow, stop the live part first (it needs about 2.4 GB), run `docker compose up -d --build airflow`, and trigger `wiki_edit_risk` at http://localhost:8081. It doesn't train the model.
 
-### Or let Airflow run it
-```
-docker compose up -d --build airflow
-```
-Open http://localhost:8081, switch on `wiki_edit_risk`, and press Trigger. Airflow needs about 2.4 GB of memory for Docker.
+For another wiki, change the two wiki settings in `config.py` and load, build and train again.
 
-To use another wiki, change `WIKI` and `WIKI_DOMAIN` in `config.py`.
+## Results
 
-## Real results
-Dump `2026-11`, Simple English Wikipedia, run on 28 December 2026.
-
-| Check | Result |
-|---|---|
-| Lines counted by Spark | 15,272,744 |
-| Lines counted without Spark | 15,272,744 |
-| Lines without 78 columns | 0 |
-| Edits in the raw dump | 11,067,364 |
-| Edits saved | 11,067,364 |
-| Edits saved after a second run | 11,067,364 |
-| Duplicate or missing revision ids | 0 |
-| Edits without a page number | 35,707 |
-| Edits reverted at any time | 1,556,525 (14.06%) |
-| Edits reverted within 48 hours | 1,115,026 (10.07%) |
-| Size of the dump / the Parquet files | 956 MB / 457 MB |
-| Time for one load, on 4 cores | about 4 minutes 15 seconds |
-
-| Table | Rows |
-|---|---|
-| fact_edit | 11,067,364 |
-| dim_user | 195,873 |
-| dim_page | 1,266,613 |
-| dim_date | 9,329 |
-
-Every edit has a matching user, page and date. Running the whole Airflow pipeline twice gave the same row counts. [Step 2](docs/step-02.md) shows what the queries found.
-
-A broadcast join made one query about 2.1 times faster: the median went from 3.40 s to 1.62 s. [Step 4](docs/step-04.md) shows the plans and all times.
-
-The model, tested on edits from January to November 2026:
+The model is a logistic regression. I compared it with the simplest rule I could think of, "logged-out edits are risky", on edits from January to November 2026 that it never saw in training:
 
 | | Precision | Recall | F1 |
 |---|---|---|---|
-| Simple rule: logged out means risky | 0.260 | 0.504 | 0.343 |
-| Logistic regression | 0.281 | 0.644 | 0.392 |
+| Logged-out rule | 0.260 | 0.504 | 0.343 |
+| Model | 0.281 | 0.644 | 0.392 |
 
-The model beats the rule, but only by a modest amount. [Step 5](docs/step-05.md) explains the numbers.
+It's better than the rule, but not by a lot. It catches about two thirds of the reverts, and roughly 7 out of 10 flags are false alarms. That could help someone decide what to look at first. It's nowhere near good enough to undo edits by itself.
 
-## Limitations
-- The label in training and the tag used for live checks are defined differently. [Step 8](docs/step-08.md) measures the difference.
-- About 72 of every 100 edits that the model flags are false alarms.
-- Only wikis with one all-time dump file work. Large wikis are split into many files.
-- `is_reverted` only finds edits undone by going back to an exact older version.
-- Many edits on deleted pages have no page number.
+I don't have live precision yet. Scoring started on 29 December 2026, and the first edits are due for checking on 31 December.
 
-## More
-- [Step 1: load history](docs/step-01.md)
-- [Step 2: build the tables](docs/step-02.md)
-- [Step 3: run everything with Airflow](docs/step-03.md)
-- [Step 4: make a slow join faster](docs/step-04.md)
-- [Step 5: train a model](docs/step-05.md)
-- [Step 6: send live edits to Kafka](docs/step-06.md)
-- [Step 7: score live edits](docs/step-07.md)
-- [Step 8: check the predictions](docs/step-08.md)
-- [Step 9: the dashboard](docs/step-09.md)
-- [Data dictionary](docs/data-dictionary.md)
+On the data side, the November 2026 dump has 15,272,744 lines, and Spark and the plain Python count agree on that. 11,067,364 of them are edits. Loading them takes about 4 minutes on 4 cores. Switching one slow join to a broadcast join took it from 3.4 to 1.6 seconds ([details](docs/step-04.md)).
+
+## Known problems
+
+- The training label and the live check aren't quite the same thing. Training uses exact reverts from the dump, and the live check uses Wikipedia's `mw-reverted` tag. About 93% of the edits with the training label also have the tag. [More here](docs/step-08.md).
+- Only reverts back to an exact older version count in training. If someone fixes a bad edit by hand, it's missed.
+- Past edit counts for live users come from the dump, so anyone who joined after it looks brand new.
+- Big wikis such as English Wikipedia split their dump into many files. The download script only handles wikis with a single file.
+
+## More detail
+
+I built this in ten steps, with notes for each one: [loading](docs/step-01.md), [tables and queries](docs/step-02.md), [Airflow](docs/step-03.md), [join tuning](docs/step-04.md), [model](docs/step-05.md), [Kafka](docs/step-06.md), [streaming](docs/step-07.md), [checking predictions](docs/step-08.md), [dashboard](docs/step-09.md) and [tests](docs/step-10.md). Every table and column is in the [data dictionary](docs/data-dictionary.md).
