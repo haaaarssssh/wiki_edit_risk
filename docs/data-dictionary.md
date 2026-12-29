@@ -116,3 +116,21 @@ Made by `batch/sql/model_features.sql`. This table is not saved. All features ar
 | log_page_size | log of the page size in bytes, after the edit |
 | log_bytes_added | log of the bytes added. 0 if the page got smaller |
 | log_bytes_removed | log of the bytes removed. 0 if the page got bigger |
+
+# Kafka topic edits-&lt;wiki&gt; (step 6)
+
+One message is one live edit, in JSON, exactly as Wikimedia sent it. Kafka keeps it for 7 days.
+An edit can be there twice. These are the fields that we use, or will use.
+
+| Field | Meaning |
+|---|---|
+| meta.id | Different for every event. Used to remove repeats |
+| meta.dt | When the event was created, in UTC |
+| type | `edit`, or `new` for a new page |
+| wiki | The wiki's name |
+| timestamp | When the edit was saved, in seconds since 1970 |
+| user | User name, temporary account name or IP address |
+| bot, minor | Marked as a bot edit, or as a minor edit |
+| namespace, title | Kind of page, and its title |
+| length.old, length.new | Page size before and after. New pages have no `old` |
+| revision.new | The edit's number. The same as `revision_id` in our tables |

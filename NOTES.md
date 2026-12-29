@@ -41,3 +41,11 @@
 ### What data leakage is
 
 ### What I broke, and what happened
+
+## Step 6: Kafka
+
+### What a topic, a producer and a consumer are
+
+### Why an edit can arrive twice
+
+### What I broke, and what happened

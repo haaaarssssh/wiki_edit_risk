@@ -26,3 +26,9 @@ TEST_START = "2026-01-01"
 
 # MLflow keeps its list of runs in this small database file.
 MLFLOW_DATABASE = "sqlite:///data/mlflow/mlflow.db"
+
+# The live stream of edits from all wikis, and our copy of it in Kafka.
+STREAM_URL = "https://stream.wikimedia.org/v2/stream/recentchange"
+KAFKA_SERVER = "kafka:9092"
+KAFKA_TOPIC = f"edits-{WIKI}"
+LIVE_FOLDER = f"data/live/{WIKI}"
