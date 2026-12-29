@@ -10,3 +10,7 @@ derby.log
 
 # Private settings
 .env
+
+# Files that MLflow may create
+mlruns/
+mlartifacts/

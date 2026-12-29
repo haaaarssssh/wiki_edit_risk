@@ -95,3 +95,24 @@ One row is one day, from the first edit to the last.
 | day_of_week | int | 1 is Monday, 7 is Sunday |
 | day_name | string | For example, Monday |
 | is_weekend | boolean | Saturday or Sunday |
+
+# Model features (step 5)
+
+Made by `batch/sql/model_features.sql`. This table is not saved. All features are numbers, and yes/no features are 1 or 0.
+`log` means log(1 + x), which makes very large values smaller.
+
+| Column | Meaning |
+|---|---|
+| revision_id | The edit's number. Not a feature |
+| split | train, validation or test. Not a feature |
+| label | 1 if the edit was reverted within 48 hours. Not a feature |
+| is_logged_out | 1 for an IP address or a temporary account |
+| is_bot | 1 if the user was marked as a bot |
+| is_minor | 1 if the edit was marked as minor |
+| log_past_edits | log of the user's past edits. 0 for logged-out people |
+| is_article | 1 if the page is an article |
+| is_talk_page | 1 if the page is a discussion page |
+| is_new_page | 1 if the edit created the page |
+| log_page_size | log of the page size in bytes, after the edit |
+| log_bytes_added | log of the bytes added. 0 if the page got smaller |
+| log_bytes_removed | log of the bytes removed. 0 if the page got bigger |

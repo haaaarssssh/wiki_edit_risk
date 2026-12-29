@@ -16,3 +16,13 @@ USER_AGENT = "wiki-edit-risk/0.1 (student data engineering project)"
 
 # A new dump appears a few days after a month ends, so the newest month may be missing.
 MONTHS_TO_TRY = 4
+
+MODEL_FOLDER = f"data/models/{WIKI}"
+
+# Train on the oldest edits, choose the threshold on newer ones, and test on the newest.
+TRAIN_START = "2022-01-01"
+VALIDATION_START = "2025-07-01"
+TEST_START = "2026-01-01"
+
+# MLflow keeps its list of runs in this small database file.
+MLFLOW_DATABASE = "sqlite:///data/mlflow/mlflow.db"

@@ -31,3 +31,13 @@
 ### What I measured
 
 ### What I broke, and what happened
+
+## Step 5: train a model
+
+### Precision and recall in my own words
+
+### Why we split by time
+
+### What data leakage is
+
+### What I broke, and what happened

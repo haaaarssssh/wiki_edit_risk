@@ -4,7 +4,7 @@
 Anyone can edit Wikipedia. Some edits are bad, and other people undo them.
 This project will predict whether an edit will be undone within 48 hours.
 
-**Status:** step 4 of 10. There is no model yet.
+**Status:** step 5 of 10. A first model is trained, but it does not score live edits yet.
 
 ## Diagram
 ```
@@ -21,6 +21,11 @@ Wikimedia dump (.tsv.bz2)
         |  analysis/run_queries.py  (DuckDB)
         v
    answers to 10 questions
+
+   data/tables/<wiki>/fact_edit
+        |  model/train.py  (Spark MLlib, runs saved in MLflow)
+        v
+   data/models/<wiki>/
 ```
 Airflow runs the steps from the download to the checks. The queries are run by hand.
 
@@ -34,12 +39,13 @@ docker compose exec spark /opt/spark/bin/spark-submit --master 'local[4]' --driv
 docker compose exec spark python3 batch/count_lines.py
 ```
 
-The last two commands must print the same number of lines. Then build the tables and run the queries:
+The last two commands must print the same number of lines. Then build the tables, run the queries and train the model:
 
 ```
 docker compose exec spark /opt/spark/bin/spark-submit --master 'local[4]' --driver-memory 1g batch/build_tables.py
 docker compose exec spark /opt/spark/bin/spark-submit --master 'local[4]' --driver-memory 1g batch/check_tables.py
 docker compose exec spark python3 analysis/run_queries.py
+docker compose exec spark /opt/spark/bin/spark-submit --master 'local[4]' --driver-memory 1g model/train.py
 ```
 
 ### Or let Airflow run it
@@ -79,7 +85,17 @@ Every edit has a matching user, page and date. Running the whole Airflow pipelin
 
 A broadcast join made one query about 2.1 times faster: the median went from 3.40 s to 1.62 s. [Step 4](docs/step-04.md) shows the plans and all times.
 
+The model, tested on edits from January to November 2026:
+
+| | Precision | Recall | F1 |
+|---|---|---|---|
+| Simple rule: logged out means risky | 0.260 | 0.504 | 0.343 |
+| Logistic regression | 0.281 | 0.644 | 0.392 |
+
+The model beats the rule, but only by a modest amount. [Step 5](docs/step-05.md) explains the numbers.
+
 ## Limitations
+- About 72 of every 100 edits that the model flags are false alarms.
 - Only wikis with one all-time dump file work. Large wikis are split into many files.
 - `is_reverted` only finds edits undone by going back to an exact older version.
 - Many edits on deleted pages have no page number.
@@ -89,4 +105,5 @@ A broadcast join made one query about 2.1 times faster: the median went from 3.4
 - [Step 2: build the tables](docs/step-02.md)
 - [Step 3: run everything with Airflow](docs/step-03.md)
 - [Step 4: make a slow join faster](docs/step-04.md)
+- [Step 5: train a model](docs/step-05.md)
 - [Data dictionary](docs/data-dictionary.md)
