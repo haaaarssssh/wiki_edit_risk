@@ -10,6 +10,7 @@ import duckdb
 from kafka import KafkaConsumer
 
 import config
+from streaming.live_tables import has_scored_edits
 
 # The scorer works every 30 seconds, so a very new edit may still be waiting for its turn.
 SECONDS_TO_WAIT = 120
@@ -43,6 +44,8 @@ def read_scored_ids():
 
 
 def main():
+    if not has_scored_edits():
+        sys.exit("No scored edits yet. Wait a few minutes and try again.")
     message_count, kafka_ids = read_kafka_ids()
     scored_ids = read_scored_ids()
     lost = len(kafka_ids - set(scored_ids))

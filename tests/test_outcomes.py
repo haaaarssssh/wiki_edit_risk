@@ -8,7 +8,9 @@ import datetime
 import duckdb
 
 import config
-from streaming.check_outcomes import find_due_edits, read_outcomes, save_outcomes, utc_now
+from streaming.check_outcomes import (
+    check_due_edits, find_due_edits, read_outcomes, save_outcomes, utc_now,
+)
 from streaming.live_tables import measure_live_results, open_live_tables
 
 
@@ -28,6 +30,12 @@ def save_scored_edits(monkeypatch, tmp_path, edits):
         row = [revision_id, edited_at, is_logged_out, is_risky]
         connection.execute("INSERT INTO edits VALUES (?, ?, ?, ?)", row)
     connection.execute(f"COPY edits TO '{folder}/edits.parquet' (FORMAT parquet)")
+
+
+def test_checker_survives_a_fresh_install(monkeypatch, tmp_path):
+    # Nothing has been scored yet, so the folder does not exist. This used to crash.
+    monkeypatch.setattr(config, "SCORED_FOLDER", str(tmp_path / "scored"))
+    check_due_edits()
 
 
 def test_wikipedia_answer_becomes_outcomes():

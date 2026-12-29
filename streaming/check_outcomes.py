@@ -11,7 +11,7 @@ import urllib.parse
 import urllib.request
 
 import config
-from streaming.live_tables import open_live_tables
+from streaming.live_tables import has_scored_edits, open_live_tables
 
 EDITS_PER_REQUEST = 50  # Wikipedia's limit for normal users
 SECONDS_BETWEEN_CHECKS = 30 * 60
@@ -92,6 +92,9 @@ def save_outcomes(connection, rows):
 
 
 def check_due_edits():
+    if not has_scored_edits():
+        print("No scored edits yet")
+        return
     connection = open_live_tables()
     due_edits = find_due_edits(connection)
     print(f"{utc_now():%Y-%m-%d %H:%M} UTC: {len(due_edits)} edits to check")

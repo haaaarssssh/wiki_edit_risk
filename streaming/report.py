@@ -2,7 +2,9 @@
 
 How to run: docker compose exec producer python3 streaming/report.py
 """
-from streaming.live_tables import first_check_time, measure_live_results, open_live_tables
+from streaming.live_tables import (
+    first_check_time, has_scored_edits, measure_live_results, open_live_tables,
+)
 
 
 def print_outcomes(connection):
@@ -21,6 +23,9 @@ def print_outcomes(connection):
 
 
 def main():
+    if not has_scored_edits():
+        print("No scored edits yet.")
+        return
     connection = open_live_tables()
     print(f"Scored edits: {connection.sql('SELECT COUNT(*) FROM scored').fetchone()[0]:,}")
     results = measure_live_results(connection)

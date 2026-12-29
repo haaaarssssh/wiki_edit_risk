@@ -11,6 +11,12 @@ import config
 from model.metrics import calculate_metrics
 
 
+def has_scored_edits():
+    """DuckDB stops with an error when there are no files to read, so ask this first."""
+    scored_files = list(pathlib.Path(config.SCORED_FOLDER).glob("*/*.parquet"))
+    return len(scored_files) > 0
+
+
 def open_live_tables():
     connection = duckdb.connect()
     # Our times are in UTC, so DuckDB must use UTC too.

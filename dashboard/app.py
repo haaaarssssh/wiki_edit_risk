@@ -7,7 +7,9 @@ import pathlib
 import streamlit
 
 import config
-from streaming.live_tables import first_check_time, measure_live_results, open_live_tables
+from streaming.live_tables import (
+    first_check_time, has_scored_edits, measure_live_results, open_live_tables,
+)
 
 FOLDER = pathlib.Path("dashboard")
 # With fewer reverts than this, one single edit changes the result a lot.
@@ -83,7 +85,7 @@ def show_recent_edits(connection):
 
 
 def show_live_page():
-    if len(list(pathlib.Path(config.SCORED_FOLDER).glob("*/*.parquet"))) == 0:
+    if not has_scored_edits():
         streamlit.info("No scored edits yet. Start the producer and the scorer, then wait.")
         return
     connection = open_live_tables()

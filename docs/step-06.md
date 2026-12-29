@@ -1,85 +1,31 @@
-# Step 6: send live edits to Kafka
+# Step 6: live edits into Kafka
 
-## What we built
-A small program that reads Wikipedia's live stream and puts the edits of our wiki into Kafka.
+Wikimedia streams every change on all its wikis over one long HTTP connection. `streaming/producer.py` reads it, keeps the edits and new pages from our wiki, and writes them to a Kafka topic.
 
-```
-Wikimedia live stream --> producer.py --> Kafka topic "edits-<wiki>" --> show_edits.py (later: Spark)
-```
+Kafka is there so the scoring job can stop or restart without losing anything. Edits wait in the topic for up to 7 days. It's a single broker in KRaft mode, so there's no Zookeeper, and one partition is plenty for about one edit a minute.
 
-## Words to know
-- **Topic:** a list of messages, stored in order. New messages go at the end.
-- **Producer:** a program that adds messages.
-- **Consumer:** a program that reads messages. Reading does not delete them.
-- **Offset:** the position of a message in the topic: 0, 1, 2 and so on.
-- **Broker:** a Kafka server. We have one. A company would have three or more, with copies of the data.
-- **Partition:** a topic can be split so that several consumers share the work. We use one, because our wiki has few edits.
-
-## Why these tools
-- **Kafka** sits between Wikipedia and our scoring job. If the scoring job is off, the edits wait in Kafka for up to 7 days.
-- **kafka-python** lets a Python program talk to Kafka.
-- **Server-sent events** is how Wikimedia sends the stream. It is one web request that never ends, with new lines arriving all the time. Python can read it without another library.
-
-New Kafka versions do not need Zookeeper. Kafka manages itself, which is called KRaft mode.
-
-## How the code works
-1. `streaming/wikimedia_stream.py` opens the stream, and saves our reading position in a file.
-2. `streaming/producer.py` reads every event, and keeps only edits and new pages of our wiki.
-3. It sends each edit to Kafka, and waits until Kafka says that it is stored.
-4. Every 10 seconds it saves its position. After a restart, it asks Wikimedia for everything after that position.
-5. `streaming/show_edits.py` prints what is in the topic.
-
-### Why an edit can arrive twice
-The position is saved **after** the edits are sent. If the program stops between the two, it sends some edits again.
-This is called **at least once** delivery: nothing is lost, but some edits may repeat.
-If we saved the position first, a crash could lose edits. A repeated edit can be removed later, but a lost one is gone.
-Step 7 removes the repeats, using `meta.id`, which is different for every event.
-
-## Commands
 ```
 docker compose up -d --build producer
 docker compose logs -f producer
 docker compose exec producer python3 streaming/show_edits.py
-docker compose stop producer kafka
 ```
-The first command also starts Kafka, because the producer needs it.
 
-## Real results
-Tested on 29 December 2026.
+Starting the producer also starts Kafka. `show_edits.py` prints what's in the topic.
 
-| Test | Result |
-|---|---|
-| Killed the producer until Wikipedia had 4 new edits, then started it | All 4 arrived after the restart |
-| Compared Kafka with Wikipedia's own list of recent changes | 9 of 9 edits, 0 missing |
-| Restarted Kafka | The messages were still there |
-| Moved the saved position back on purpose | 3 edits were sent twice, as expected |
-| The connection stalled by itself during the test | The producer noticed, reconnected and missed nothing |
-| Speed test with enwiki, for 1 minute | 90 edits sent |
-| Memory | Kafka 306 to 415 MB, producer 22 MB |
+## Restarts
 
-The enwiki test was only about speed. We deleted its topic afterwards.
-Our own wiki had about 43,000 edits in November 2026, which is about one per minute. Waiting a few minutes for an edit is normal.
+Every 10 seconds the producer saves its place in the stream, and after a restart it asks Wikimedia for everything since then.
 
-## Common errors
-| What you see | Cause | Fix |
-|---|---|---|
-| No new edits for some minutes | This wiki is small | Wait, or look at the recent changes page of the wiki |
-| `Connection problem: ...` | The internet or Wikimedia had a problem | Nothing. It connects again after 5 seconds |
-| `NoBrokersAvailable` | Kafka is not running | `docker compose up -d producer` starts both |
-| Edits from some time ago arrive after a restart | The producer is catching up | This is correct |
+The place is saved after the edits are sent. If the producer dies in between, it sends a few edits twice. The other way round, it would lose them. Repeats can be removed later (step 7 does that using `meta.id`), but a lost edit is gone.
 
-## Interview questions
-**1. Why put Kafka between Wikipedia and Spark?**
-It separates them. Spark can stop, restart or be slow, and the edits wait in Kafka.
+What I tried on 29 December 2026:
 
-**2. What does "at least once" mean?**
-Every message arrives, but some may arrive more than once. The reader must remove the repeats.
+- Killed the producer until the wiki had 4 new edits, then started it. All 4 arrived.
+- Compared the topic with Wikipedia's own list of recent changes. 9 of 9 edits were there.
+- Restarted Kafka. The messages were still there.
+- Moved the saved place back by hand. 3 edits were sent twice, as expected.
+- Pointed it at English Wikipedia for a minute, just for speed. It sent 90 edits.
 
-**3. How does the producer continue after a crash?**
-It reads its saved position from a file, and sends it to Wikimedia in the `Last-Event-ID` header.
+The connection also stalled once by itself during the testing. After the 60-second timeout the producer reconnected and caught up.
 
-**4. Why does the producer use only one partition?**
-Kafka keeps the order only inside one partition. One is enough for about one edit per minute. A busy wiki would need more.
-
-**5. What would you change for a real company?**
-I would use at least three brokers with copies of each message, send messages in batches, and add alerts when the producer falls behind.
+If nothing arrives for a few minutes, the wiki is probably just quiet. `Connection problem` in the log is fine too, since it tries again after 5 seconds.

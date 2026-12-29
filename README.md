@@ -73,7 +73,7 @@ For another wiki, change the two wiki settings in `config.py` and load, build an
 
 ## Results
 
-The model is a logistic regression. I compared it with the simplest rule I could think of, "logged-out edits are risky", on edits from January to November 2026 that it never saw in training:
+The model is a logistic regression. I compared it with one simple rule, "logged-out edits are risky", on edits from January to November 2026 that it never saw in training:
 
 | | Precision | Recall | F1 |
 |---|---|---|---|
